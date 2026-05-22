@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI 微课 AIGC 内容评估系统 · 后台管理</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:#F1F5F9;color:#0F172A;font-size:14px;min-height:100vh}
+
+.header{background:#0F172A;color:#fff;position:sticky;top:0;z-index:100;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.header-inner{max-width:1440px;margin:0 auto;padding:0 24px;height:56px;display:flex;align-items:center;gap:32px}
+.logo{font-size:15px;font-weight:600;color:#F8FAFC;white-space:nowrap;letter-spacing:.3px}
+.logo span{color:#60A5FA;margin-right:4px}
+.tabs{display:flex;gap:4px;flex:1}
+.tab-btn{padding:6px 18px;border:none;background:transparent;color:#94A3B8;cursor:pointer;border-radius:6px;font-size:13.5px;font-weight:500;transition:all .15s}
+.tab-btn:hover{color:#F1F5F9;background:rgba(255,255,255,.07)}
+.tab-btn.active{color:#fff;background:#2563EB}
+.header-meta{font-size:12px;color:#475569;white-space:nowrap}
+
+.page{display:none;max-width:1440px;margin:0 auto;padding:24px}
+.page.active{display:block}
+
+/* Filter bar */
+.filter-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+.filter-bar select,.filter-bar input{padding:7px 12px;border:1px solid #E2E8F0;border-radius:8px;font-size:13px;background:#fff;color:#334155;outline:none;cursor:pointer}
+.filter-bar select:focus,.filter-bar input:focus{border-color:#3B82F6;box-shadow:0 0 0 2px rgba(59,130,246,.15)}
+.filter-bar input{width:220px}
+.btn{padding:7px 16px;border:none;border-radius:8px;cursor:pointer;font-size:13px;font-weight:500;transition:all .15s;white-space:nowrap}
+.btn-primary{background:#2563EB;color:#fff}
+.btn-primary:hover{background:#1D4ED8}
+.btn-ghost{background:transparent;color:#64748B;border:1px solid #E2E8F0}
+.btn-ghost:hover{background:#F8FAFC;color:#334155}
+
+/* Stats */
+.stats-bar{display:flex;gap:16px;align-items:center;margin-bottom:14px;font-size:13px;color:#64748B}
+.stats-bar b{color:#0F172A;font-weight:600}
+
+/* Table */
+.table-wrap{overflow-x:auto;border-radius:10px;border:1px solid #E2E8F0}
+table{width:100%;border-collapse:collapse;background:#fff}
+thead th{background:#F8FAFC;color:#64748B;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;padding:11px 14px;text-align:left;border-bottom:1px solid #E2E8F0;white-space:nowrap}
+tbody tr{transition:background .1s}
+tbody tr:hover{background:#F8FAFC}
+tbody tr+tr{border-top:1px solid #F1F5F9}
+td{padding:12px 14px;font-size:13px;vertical-align:middle}
+.col-title .title-main{color:#0F172A;font-weight:500;line-height:1.4}
+.col-title .title-sub{color:#94A3B8;font-size:11.5px;margin-top:2px}
+
+/* Score badge */
+.score-badge{display:inline-flex;align-items:center;justify-content:center;width:46px;height:28px;border-radius:6px;font-size:13px;font-weight:700}
+.score-a{background:#DCFCE7;color:#16A34A}
+.score-b{background:#FEF3C7;color:#D97706}
+.score-c{background:#FEE2E2;color:#DC2626}
+
+/* Verdict */
+.verdict{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:500}
+.verdict-pass{background:#DCFCE7;color:#16A34A}
+.verdict-fail{background:#FEE2E2;color:#DC2626}
+.verdict-dot{width:6px;height:6px;border-radius:50%;background:currentColor}
+
+/* Dim mini bars */
+.dim-bars{display:flex;gap:3px;align-items:flex-end;height:20px}
+.dim-bar{width:8px;border-radius:2px 2px 0 0}
+
+/* Pagination */
+.pagination{display:flex;gap:6px;align-items:center;justify-content:flex-end;margin-top:16px}
+.pg-btn{width:32px;height:32px;border:1px solid #E2E8F0;border-radius:6px;background:#fff;cursor:pointer;font-size:13px;display:flex;align-items:center;justify-content:center;color:#475569;transition:all .15s}
+.pg-btn:hover{border-color:#3B82F6;color:#2563EB}
+.pg-btn.active{background:#2563EB;color:#fff;border-color:#2563EB}
+.pg-btn:disabled{opacity:.4;cursor:not-allowed}
+.pg-info{font-size:13px;color:#64748B}
+
+/* Action */
+.action-group{display:flex;gap:6px}
+.act-btn{padding:5px 10px;border-radius:6px;border:1px solid #E2E8F0;background:#fff;color:#475569;cursor:pointer;font-size:12px;transition:all .12s}
+.act-btn:hover{border-color:#3B82F6;color:#2563EB;background:#EFF6FF}
+.act-btn.preview{border-color:#7C3AED;color:#7C3AED}
+.act-btn.preview:hover{background:#F5F3FF}
+
+/* KPI */
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:16px}
+.kpi-card{background:#fff;border-radius:12px;border:1px solid #E2E8F0;padding:20px 22px;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+.kpi-label{font-size:12px;color:#64748B;font-weight:500;margin-bottom:10px}
+.kpi-value{font-size:28px;font-weight:700;color:#0F172A;line-height:1}
+.kpi-change{font-size:12px;margin-top:8px}
+.change-up{color:#16A34A}
+.change-down{color:#DC2626}
+.change-neutral{color:#64748B}
+
+/* Period filter */
+.period-bar{display:flex;gap:0;margin-bottom:20px;background:#fff;border:1px solid #E2E8F0;border-radius:8px;padding:4px;width:fit-content}
+.period-btn{padding:6px 18px;border:none;background:transparent;border-radius:6px;cursor:pointer;font-size:13px;font-weight:500;color:#64748B;transition:all .15s}
+.period-btn.active{background:#2563EB;color:#fff;box-shadow:0 1px 3px rgba(37,99,235,.3)}
+.period-btn:not(.active):hover{color:#334155;background:#F1F5F9}
+
+/* Charts */
+.charts-grid-v2{display:grid;grid-template-columns:1fr 1.6fr;gap:16px;margin-bottom:16px}
+.chart-container{background:#fff;border-radius:12px;border:1px solid #E2E8F0;padding:20px;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+.chart-full{background:#fff;border-radius:12px;border:1px solid #E2E8F0;padding:20px;box-shadow:0 1px 3px rgba(0,0,0,.04);margin-bottom:16px}
+.chart-title{font-size:14px;font-weight:600;color:#0F172A;margin-bottom:3px}
+.chart-sub{font-size:12px;color:#94A3B8;margin-bottom:14px}
+
+/* Suggestions */
+.suggestion-card{background:#fff;border-radius:12px;border:1px solid #E2E8F0;padding:20px 22px;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.04);transition:box-shadow .15s}
+.suggestion-card:hover{box-shadow:0 4px 12px rgba(0,0,0,.08)}
+.sug-header{display:flex;align-items:flex-start;gap:14px;margin-bottom:12px}
+.priority-badge{padding:3px 10px;border-radius:20px;font-size:11.5px;font-weight:600;white-space:nowrap;margin-top:2px}
+.pri-high{background:#FEE2E2;color:#DC2626}
+.pri-mid{background:#FEF3C7;color:#D97706}
+.pri-low{background:#DBEAFE;color:#2563EB}
+.sug-title{font-size:15px;font-weight:600;color:#0F172A;margin-bottom:4px}
+.sug-dim{font-size:12px;color:#7C3AED;background:#F5F3FF;padding:2px 8px;border-radius:4px;display:inline-block;margin-bottom:8px}
+.sug-desc{font-size:13.5px;color:#334155;line-height:1.7;margin-bottom:10px}
+.sug-data{background:#F8FAFC;border:1px solid #E2E8F0;border-radius:8px;padding:10px 14px;font-size:12.5px;color:#475569;margin-bottom:12px}
+.sug-data b{color:#0F172A}
+.sug-action{font-size:13px;color:#1E40AF;background:#EFF6FF;border:1px solid #BFDBFE;border-radius:8px;padding:10px 14px;line-height:1.6}
+.sug-footer{display:flex;gap:8px;margin-top:14px}
+.sug-link{font-size:12px;color:#2563EB;background:transparent;border:1px solid #BFDBFE;border-radius:6px;padding:5px 12px;cursor:pointer;transition:all .12s}
+.sug-link:hover{background:#EFF6FF}
+.adopt-btn{font-size:12px;color:#16A34A;background:transparent;border:1px solid #BBF7D0;border-radius:6px;padding:5px 12px;cursor:pointer;transition:all .12s}
+.adopt-btn:hover{background:#F0FDF4}
+.ignore-btn{font-size:12px;color:#94A3B8;background:transparent;border:1px solid #E2E8F0;border-radius:6px;padding:5px 12px;cursor:pointer;transition:all .12s}
+.ignore-btn:hover{background:#F8FAFC}
+.sug-page-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+.sug-page-title{font-size:16px;font-weight:700;color:#0F172A}
+.sug-meta{font-size:12px;color:#94A3B8}
+.history-title{font-size:14px;font-weight:600;color:#64748B;margin:24px 0 12px;padding-top:16px;border-top:1px solid #E2E8F0}
+
+/* Modal */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:200;display:none;align-items:center;justify-content:center;padding:24px}
+.modal-overlay.open{display:flex}
+.modal-box{background:#fff;border-radius:16px;width:100%;max-width:920px;max-height:90vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.25);overflow:hidden}
+.modal-header{padding:18px 24px;border-bottom:1px solid #F1F5F9;display:flex;align-items:flex-start;gap:12px;flex-shrink:0}
+.modal-header-info{flex:1}
+.modal-header h3{font-size:15px;font-weight:700;color:#0F172A;line-height:1.4;margin-bottom:4px}
+.modal-meta{font-size:12px;color:#94A3B8}
+.modal-close{width:32px;height:32px;border:none;background:#F1F5F9;border-radius:8px;cursor:pointer;font-size:18px;color:#64748B;display:flex;align-items:center;justify-content:center;transition:all .12s;flex-shrink:0}
+.modal-close:hover{background:#E2E8F0;color:#0F172A}
+.modal-body{display:flex;flex:1;overflow:hidden}
+.modal-left{width:280px;border-right:1px solid #F1F5F9;padding:20px;overflow-y:auto;flex-shrink:0}
+.modal-right{flex:1;padding:20px;overflow-y:auto}
+.modal-footer{padding:12px 24px;border-top:1px solid #F1F5F9;display:flex;gap:8px;justify-content:flex-end;flex-shrink:0;background:#FAFAFA}
+
+/* Score block in modal */
+.modal-score-block{display:flex;align-items:center;gap:14px;padding:14px 16px;background:#F8FAFC;border-radius:10px;margin-bottom:20px;border:1px solid #E2E8F0}
+.modal-score-num{font-size:38px;font-weight:800;line-height:1}
+.modal-score-info{font-size:12px;color:#64748B;margin-top:3px}
+.compliance-ok{display:inline-flex;align-items:center;gap:4px;background:#DCFCE7;color:#16A34A;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:500}
+
+/* Dimension rows in modal */
+.dim-section{margin-bottom:14px}
+.dim-row{margin-bottom:12px;padding:12px 14px;background:#F8FAFC;border-radius:8px;border:1px solid #F1F5F9}
+.dim-row.has-issue{background:#FFFBEB;border-color:#FDE68A}
+.dim-row.good{background:#F0FDF4;border-color:#BBF7D0}
+.dim-row-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px}
+.dim-name{font-size:13px;font-weight:600;color:#334155}
+.dim-score-display{font-size:13px;font-weight:700}
+.dim-bar-bg{height:5px;background:#E2E8F0;border-radius:3px;overflow:hidden;margin-bottom:8px}
+.dim-bar-fill{height:100%;border-radius:3px;transition:width .4s ease}
+.dim-deductions{list-style:none;padding:0;margin:0}
+.dim-deductions li{font-size:12px;color:#92400E;background:rgba(251,191,36,.12);border-radius:4px;padding:4px 8px;margin-top:4px;display:flex;align-items:flex-start;gap:6px;line-height:1.5}
+.dim-deductions li::before{content:"−";color:#D97706;font-weight:700;flex-shrink:0}
+.dim-deductions li.ok{color:#166534;background:rgba(34,197,94,.1)}
+.dim-deductions li.ok::before{content:"✓";color:#16A34A}
+.dim-deductions li.deduct-pts{font-size:11px;color:#B45309;background:transparent;padding:0;margin:0}
+.deduct-pts-badge{color:#DC2626;font-weight:700;background:#FEE2E2;border-radius:3px;padding:1px 5px;font-size:11px;margin-left:4px;flex-shrink:0}
+.good-pts-badge{color:#16A34A;font-weight:700;background:#DCFCE7;border-radius:3px;padding:1px 5px;font-size:11px;margin-left:4px;flex-shrink:0}
+
+/* Right panel sections */
+.section-label{font-size:11px;font-weight:700;color:#94A3B8;text-transform:uppercase;letter-spacing:.8px;margin-bottom:8px}
+.issue-list,.highlight-list,.rec-list{list-style:none;padding:0;margin-bottom:16px}
+.issue-list li{padding:8px 12px;background:#FEF2F2;border:1px solid #FECACA;border-radius:6px;font-size:13px;color:#991B1B;margin-bottom:6px;display:flex;gap:8px;align-items:flex-start;line-height:1.5}
+.issue-list li::before{content:"⚠";flex-shrink:0}
+.highlight-list li{padding:8px 12px;background:#F0FDF4;border:1px solid #BBF7D0;border-radius:6px;font-size:13px;color:#166534;margin-bottom:6px;display:flex;gap:8px;align-items:flex-start;line-height:1.5}
+.highlight-list li::before{content:"✓";flex-shrink:0;font-weight:700}
+.rec-list li{padding:8px 12px;background:#EFF6FF;border:1px solid #BFDBFE;border-radius:6px;font-size:13px;color:#1E40AF;margin-bottom:6px;display:flex;gap:8px;align-items:flex-start;line-height:1.5}
+.rec-list li::before{content:"→";flex-shrink:0;font-weight:700}
+
+/* Preview */
+.preview-toggle{background:#F8FAFC;border:1px solid #E2E8F0;border-radius:8px;overflow:hidden;margin-top:4px}
+.preview-toggle-header{padding:10px 14px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:500;color:#475569;user-select:none}
+.preview-toggle-header:hover{background:#F1F5F9}
+.preview-body{display:none}
+.preview-body.open{display:block}
+.preview-note{font-size:11.5px;color:#92400E;padding:8px 14px;background:#FFFBEB;border-top:1px solid #FDE68A}
+iframe.preview-frame{width:100%;height:460px;border:none;display:block}
+
+.empty-state{text-align:center;padding:60px 20px;color:#94A3B8}
+.empty-state .icon{font-size:40px;margin-bottom:12px}
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-inner">
+    <div class="logo"><span>◈</span> AI 微课 AIGC 内容评估系统 · 后台管理</div>
+    <nav class="tabs">
+      <button class="tab-btn active" onclick="switchTab('list')" id="tab-list">📋 内容列表</button>
+      <button class="tab-btn" onclick="switchTab('dashboard')" id="tab-dashboard">📊 评估看板</button>
+      <button class="tab-btn" onclick="switchTab('suggestions')" id="tab-suggestions">💡 优化建议</button>
+    </nav>
+    <div class="header-meta">最近更新: 2026-05-19 14:23</div>
+  </div>
+</header>
+
+<!-- 内容列表 -->
+<div id="page-list" class="page active">
+  <div class="filter-bar">
+    <select id="f-verdict" onchange="applyFilter()">
+      <option value="">全部状态</option>
+      <option value="approved">达标</option>
+      <option value="needs_revision">不达标</option>
+    </select>
+    <select id="f-student" onchange="applyFilter()">
+      <option value="">全部学生</option>
+    </select>
+    <select id="f-qnum" onchange="applyFilter()">
+      <option value="">全部题号</option>
+    </select>
+    <select id="f-dim" onchange="applyFilter()">
+      <option value="">全部维度</option>
+      <option value="knowledge">知识准确性偏低</option>
+      <option value="teaching">教学有效性偏低</option>
+      <option value="adaptability">内容适配性偏低</option>
+      <option value="language">语言规范性偏低</option>
+      <option value="stability">生产稳定性偏低</option>
+    </select>
+    <input id="f-search" placeholder="搜索内容标题…" oninput="applyFilter()">
+    <button class="btn btn-ghost" onclick="resetFilter()">重置</button>
+  </div>
+  <div class="stats-bar" id="stats-bar"></div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th style="width:40px">#</th>
+          <th>内容标题</th>
+          <th>学生</th>
+          <th>题号</th>
+          <th>总分</th>
+          <th>状态</th>
+          <th style="text-align:center">各维度</th>
+          <th>评估时间</th>
+          <th>操作</th>
+        </tr>
+      </thead>
+      <tbody id="list-tbody"></tbody>
+    </table>
+  </div>
+  <div class="pagination" id="pagination"></div>
+</div>
+
+<!-- 评估看板 -->
+<div id="page-dashboard" class="page">
+  <div class="kpi-grid" id="kpi-grid"></div>
+
+  <div class="period-bar">
+    <button class="period-btn" onclick="setPeriod('day')" id="period-day">今天</button>
+    <button class="period-btn active" onclick="setPeriod('week')" id="period-week">近 7 天</button>
+    <button class="period-btn" onclick="setPeriod('month')" id="period-month">近 30 天</button>
+  </div>
+
+  <div class="charts-grid-v2">
+    <div class="chart-container">
+      <div class="chart-title">评估通过率趋势</div>
+      <div class="chart-sub">近 14 天每日达标率（总分 ≥ 85 为达标）</div>
+      <div id="chart-trend" style="height:300px"></div>
+    </div>
+    <div class="chart-container">
+      <div class="chart-title">各维度平均分</div>
+      <div class="chart-sub" id="chart-dims-sub">当前时段全量内容各维度均分</div>
+      <div id="chart-dims" style="height:300px"></div>
+    </div>
+  </div>
+
+  <div class="chart-full">
+    <div class="chart-title">分数段分布</div>
+    <div class="chart-sub" id="chart-dist-sub">当前时段内容按总分区间统计</div>
+    <div id="chart-dist" style="height:200px"></div>
+  </div>
+</div>
+
+<!-- 优化建议 -->
+<div id="page-suggestions" class="page">
+  <div class="sug-page-header">
+    <div>
+      <div class="sug-page-title">AI 微课 Agent 优化建议</div>
+      <div class="sug-meta">每周一自动生成 · 基于最近 14 天评估数据 · 最近生成: 2026-05-19 09:00 &nbsp;|&nbsp; <b style="color:#475569">手动触发</b>：数据积累足够时可立即生成，无需等到下周一</div>
+    </div>
+    <button class="btn btn-primary" onclick="alert('手动触发已提交，预计 3 分钟内完成生成')">手动触发生成</button>
+  </div>
+  <div style="display:flex;gap:20px;align-items:flex-start">
+    <!-- Left 2/3: suggestion cards -->
+    <div style="flex:2;min-width:0">
+      <div id="sug-cards"></div>
+    </div>
+    <!-- Right 1/3: history records -->
+    <div style="flex:1;min-width:0">
+      <div class="history-title" style="margin-top:0;padding-top:0;border-top:none">历史建议记录</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>时间</th><th>维度</th><th>优先级</th><th>状态</th><th>效果</th></tr></thead>
+          <tbody>
+            <tr><td>2026-05-12</td><td style="font-size:11px">教学有效性 → 练习设计</td><td><span class="verdict verdict-fail" style="background:#FEF3C7;color:#D97706">中</span></td><td><span class="verdict verdict-pass">已采纳</span></td><td><span style="color:#16A34A;font-size:12px">↑+1.8分</span></td></tr>
+            <tr><td>2026-05-05</td><td style="font-size:11px">内容适配性 → 元数据</td><td><span class="verdict verdict-fail" style="background:#FEF3C7;color:#D97706">中</span></td><td><span class="verdict verdict-pass">已采纳</span></td><td><span style="color:#16A34A;font-size:12px">↑+0.9分</span></td></tr>
+            <tr><td>2026-04-28</td><td style="font-size:11px">生产稳定性 → 内容完整性</td><td><span class="verdict verdict-fail" style="background:#FEE2E2;color:#DC2626">高</span></td><td><span class="verdict verdict-pass">已采纳</span></td><td><span style="color:#16A34A;font-size:12px">↑+2.3分</span></td></tr>
+            <tr><td>2026-04-21</td><td style="font-size:11px">知识准确性 → 例题解析</td><td><span class="verdict verdict-fail" style="background:#FEF3C7;color:#D97706">中</span></td><td><span style="color:#94A3B8;font-size:12px">已忽略</span></td><td><span style="color:#94A3B8;font-size:12px">—</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Detail Modal -->
+<div class="modal-overlay" id="modal" onclick="handleModalClick(event)">
+  <div class="modal-box" id="modal-box">
+    <div class="modal-header">
+      <div class="modal-header-info">
+        <h3 id="modal-title"></h3>
+        <div class="modal-meta" id="modal-meta"></div>
+      </div>
+      <span id="modal-verdict-badge" style="flex-shrink:0;margin-top:2px"></span>
+      <button class="modal-close" onclick="closeModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <!-- Left: score + dim breakdown -->
+      <div class="modal-left">
+        <div class="modal-score-block" id="modal-score-block"></div>
+        <div class="section-label" style="margin-bottom:10px">各维度评估详情</div>
+        <div id="modal-dims"></div>
+      </div>
+      <!-- Right: issues / highlights / recs / preview -->
+      <div class="modal-right">
+        <div style="margin-bottom:16px">
+          <div class="section-label">关键问题</div>
+          <ul class="issue-list" id="modal-issues"></ul>
+        </div>
+        <div style="margin-bottom:16px">
+          <div class="section-label">内容亮点</div>
+          <ul class="highlight-list" id="modal-highlights"></ul>
+        </div>
+        <div style="margin-bottom:16px">
+          <div class="section-label">修改建议</div>
+          <ul class="rec-list" id="modal-recs"></ul>
+        </div>
+        <div class="preview-toggle">
+          <div class="preview-toggle-header" onclick="togglePreview()">
+            <span>🖥 查看原始内容（iframe 预览）</span>
+            <span id="preview-arrow">▼</span>
+          </div>
+          <div class="preview-body" id="preview-body">
+            <div class="preview-note">⚠ 预览仅在本地以 file:// 方式打开时有效，浏览器安全限制不允许加载跨源本地文件。</div>
+            <iframe class="preview-frame" id="preview-iframe" src="" sandbox="allow-scripts allow-same-origin"></iframe>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal()">关闭</button>
+      <button class="btn btn-ghost" onclick="openOriginal()">在新标签页打开原文 ↗</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── DATA ───────────────────────────────────────────────────────────────────
+const RAW = [
+  ['刘一','Q7','辅助角公式＋等差数列中项'],
+  ['刘一','Q9','概率统计多选题'],
+  ['刘一','Q10','直线与圆的位置关系（含定点）'],
+  ['刘一','Q11','指数对数不等式（构造辅助函数）'],
+  ['刘一','Q14','符号函数+三单位向量模长范围'],
+  ['刘一','Q15','正弦定理+角平分线'],
+  ['刘一','Q16','等差等比数列'],
+  ['刘一','Q17','空间直角坐标系与法向量'],
+  ['刘一','Q18','椭圆综合'],
+  ['刘一','Q19','导数·函数不等式'],
+  ['叶六','Q6','三角形面积最大值'],
+  ['叶六','Q8','指数函数·不等式恒成立求参数范围'],
+  ['叶六','Q9','复数运算与复平面'],
+  ['叶六','Q11','向量表示平行四边形内部点的坐标范围'],
+  ['叶六','Q13','正弦定理综合'],
+  ['叶六','Q16','三角函数图像与性质'],
+  ['叶六','Q17','等腰梯形向量综合'],
+  ['叶六','Q18','正弦定理+中线面积法'],
+  ['叶六','Q19','抽象函数与三角'],
+  ['张十','Q8','不等式恒成立求参数范围'],
+  ['张十','Q9','复数模与辐角'],
+  ['张十','Q10','扇形面积函数·单调性与最值'],
+  ['张十','Q13','恒等变换化简求值'],
+  ['张十','Q17','等腰梯形向量综合'],
+  ['张十','Q18','正弦定理+中线面积法'],
+  ['张十','Q19','抽象函数与三角'],
+  ['杨四','Q8','分段函数值域覆盖'],
+  ['杨四','Q9','概率统计综合判断'],
+  ['杨四','Q11','指数对数综合不等式（多选）'],
+  ['杨四','Q13','和差角公式'],
+  ['杨四','Q14','符号函数+三单位向量模长范围'],
+  ['杨四','Q16','等差等比数列+不等式'],
+  ['杨四','Q17','空间向量与平面方程'],
+  ['杨四','Q18','椭圆综合'],
+  ['杨四','Q19','导数+函数不等式'],
+  ['罗九','Q8','函数对称性与不等式恒成立'],
+  ['罗九','Q9','复数模与辐角综合判断'],
+  ['罗九','Q10','扇形面积与函数性质'],
+  ['罗九','Q13','正弦定理综合'],
+  ['罗九','Q14','三角方程求角'],
+  ['罗九','Q16','三角函数图像与性质'],
+  ['罗九','Q17','等腰梯形向量综合'],
+  ['罗九','Q18','正弦定理+中线面积法'],
+  ['罗九','Q19','抽象函数与三角'],
+  ['胡三','Q8','分段函数值域与参数范围'],
+  ['胡三','Q11','指对数不等式（辅助函数法）'],
+  ['胡三','Q14','符号函数+三单位向量模长范围'],
+  ['胡三','Q15','正弦定理+角平分线'],
+  ['胡三','Q16','等差等比数列+不等式'],
+  ['胡三','Q17','空间向量·四棱柱·平面与距离'],
+  ['胡三','Q18','椭圆综合'],
+  ['胡三','Q19','导数+函数不等式'],
+  ['裘五','Q8','分段函数值域覆盖'],
+  ['裘五','Q9','概率统计综合判断'],
+  ['裘五','Q10','直线与圆的位置关系'],
+  ['裘五','Q11','构造辅助函数·不等式多选'],
+  ['裘五','Q14','符号函数+单位向量模长范围'],
+  ['裘五','Q15','正弦定理+角平分线'],
+  ['裘五','Q16','等差等比数列+不等式'],
+  ['裘五','Q17','空间向量与平面方程'],
+  ['裘五','Q18','椭圆综合'],
+  ['裘五','Q19','导数+函数不等式'],
+  ['高七','Q1','复数虚部定义（有理化分母）'],
+  ['高七','Q6','三角形面积最大值'],
+  ['高七','Q11','平行四边形内部点的充要条件'],
+  ['高七','Q13','正弦定理综合'],
+  ['高七','Q15','正弦定理与面积'],
+  ['高七','Q16','三角函数图像与性质'],
+  ['高七','Q17','等腰梯形向量综合'],
+  ['高七','Q18','正弦定理+中线面积法'],
+  ['高七','Q19','抽象函数与三角'],
+  ['黄二','Q8','分段函数值域覆盖'],
+  ['黄二','Q9','概率与统计概念辨析（多选）'],
+  ['黄二','Q10','直线与圆的位置关系'],
+  ['黄二','Q11','对数不等式·辅助函数法'],
+  ['黄二','Q14','符号函数+三单位向量模长范围'],
+  ['黄二','Q16','等差等比数列+不等式'],
+  ['黄二','Q17','空间向量与平面方程'],
+  ['黄二','Q18','椭圆综合'],
+  ['黄二','Q19','导数+函数不等式'],
+  ['龙八','Q8','不等式恒成立与最值法'],
+  ['龙八','Q10','扇形面积与函数性质'],
+  ['龙八','Q11','平行四边形内部点的向量条件'],
+  ['龙八','Q13','正弦定理综合'],
+  ['龙八','Q14','三角方程求角'],
+  ['龙八','Q16','三角函数图像与性质'],
+  ['龙八','Q17','等腰梯形向量综合'],
+  ['龙八','Q18','正弦定理+中线面积法'],
+  ['龙八','Q19','抽象函数与三角'],
+];
+
+function seededHash(str){let h=5381;for(let i=0;i<str.length;i++)h=Math.imul(h,31)+str.charCodeAt(i)|0;return Math.abs(h)}
+function clamp(v,mn,mx){return Math.max(mn,Math.min(mx,v))}
+
+function genScores(student,qnum){
+  const h=seededHash(student+qnum);
+  const sAdj={刘一:4,叶六:3,高七:2,黄二:2,杨四:1,裘五:0,胡三:-1,罗九:-1,张十:-2,龙八:-3}[student]||0;
+  const qn=parseInt(qnum.replace('Q',''));
+  const qAdj=qn<=9?2:qn>=19?-4:qn>=18?-3:qn===17?-1:0;
+  const k=clamp(Math.round(22+(h%9)+sAdj+qAdj),17,30);
+  const t=clamp(Math.round(20+((h>>4)%10)+sAdj+qAdj),15,30);
+  const a=clamp(Math.round(10+((h>>8)%5)+Math.round(sAdj/2)),7,15);
+  const l=clamp(Math.round(7+((h>>12)%4)),6,10);
+  const s=clamp(Math.round(9+((h>>16)%7)-(qnum==='Q17'?2:0)+Math.round(sAdj/3)),5,15);
+  return{k,t,a,l,s,total:k+t+a+l+s};
+}
+
+// Per-dimension deduction details
+function getDimDeductions(dim){
+  const D={k:[],t:[],a:[],l:[],s:[]};
+  const kl=30-dim.k,tl=30-dim.t,al=15-dim.a,ll=10-dim.l,sl=15-dim.s;
+
+  if(kl>=8) D.k.push({msg:'核心知识点定义或公式存在明显缺漏',pts:Math.min(kl,8)});
+  else if(kl>=4) D.k.push({msg:'解题关键步骤有跳跃，推导过程未完整展开',pts:kl});
+  else if(kl>0) D.k.push({msg:'部分细节表述不够精确，可进一步严谨',pts:kl});
+  if(kl>=10) D.k.push({msg:'例题答案验证环节缺失',pts:Math.min(kl-6,4)});
+  if(kl===0) D.k.push({msg:'知识点定义准确，推导过程完整',pts:0,ok:true});
+
+  if(dim.t<19) D.t.push({msg:'互动节点分布稀疏，整体偏静态展示',pts:Math.min(tl,5)});
+  if(dim.t<18) D.t.push({msg:'错误反馈无解析引导，仅提示"回答错误"',pts:Math.min(tl-3,4)});
+  else if(dim.t<23) D.t.push({msg:'部分练习题缺少覆盖教学目标',pts:Math.min(tl,4)});
+  if(tl>0&&D.t.length===0) D.t.push({msg:'互动设计可进一步丰富',pts:tl});
+  if(tl===0) D.t.push({msg:'教学目标覆盖全面，互动设计完善',pts:0,ok:true});
+
+  if(dim.a<10) D.a.push({msg:'lessonConfig 中 textbook/textbookVersion 字段缺失',pts:Math.min(al,4)});
+  if(dim.a<8) D.a.push({msg:'内容难度略超目标年级认知水平',pts:Math.min(al-2,3)});
+  if(al>0&&D.a.length===0) D.a.push({msg:'课标对齐度可进一步优化',pts:al});
+  if(al===0) D.a.push({msg:'元数据完整，年级适配性良好',pts:0,ok:true});
+
+  if(dim.l<7) D.l.push({msg:'学科术语使用不规范，部分公式非标准格式',pts:Math.min(ll,3)});
+  if(ll>0&&D.l.length===0) D.l.push({msg:'个别语言表达可进一步规范',pts:ll});
+  if(ll===0) D.l.push({msg:'语言表达规范，学科术语使用准确',pts:0,ok:true});
+
+  if(dim.s<10) D.s.push({msg:'audioScripts 数组存在空值，对应页面无音频',pts:Math.min(sl,4)});
+  if(dim.s<8) D.s.push({msg:'部分页面内容区域（.card-body）为空',pts:Math.min(sl-2,3)});
+  if(dim.s<7) D.s.push({msg:'存在无响应交互节点，学生点击无反馈',pts:Math.min(sl-4,2)});
+  if(sl>0&&D.s.length===0) D.s.push({msg:'生产质量良好，可关注细节完善',pts:sl});
+  if(sl===0) D.s.push({msg:'页面完整性优秀，音频脚本全覆盖',pts:0,ok:true});
+
+  return D;
+}
+
+function genIssues(dim){
+  const R=[];
+  if(dim.k<22) R.push(['知识准确性','解题步骤说明不够详细，关键推导步骤存在跳跃']);
+  if(dim.k<19) R.push(['知识准确性','部分知识点论证表述有歧义，可能造成概念误解']);
+  if(dim.t<21) R.push(['教学有效性','互动节点分布稀疏，内容整体偏静态展示']);
+  if(dim.t<18) R.push(['教学有效性','错误反馈仅提示"回答错误"，缺少解析和引导说明']);
+  if(dim.a<10) R.push(['内容适配性','lessonConfig 中 textbook/textbookVersion 字段缺失']);
+  if(dim.a<8) R.push(['内容适配性','内容难度略超目标年级认知水平']);
+  if(dim.l<7) R.push(['语言规范性','存在学科术语不规范使用，部分公式采用纯文本']);
+  if(dim.s<10) R.push(['生产稳定性','audioScripts 数组存在空值，对应页面无音频内容']);
+  if(dim.s<8) R.push(['生产稳定性','部分页面内容区域（.card-body）为空字符串或空数组']);
+  if(dim.s<7) R.push(['生产稳定性','存在无响应交互节点，学生点击后页面无反馈']);
+  return R;
+}
+
+function genHighlights(dim){
+  const H=[];
+  if(dim.k>=26) H.push('知识点覆盖完整，核心概念定义准确严谨');
+  if(dim.k>=24) H.push('解题思路清晰，逻辑推导步骤完整');
+  if(dim.t>=26) H.push('互动设计丰富，学生参与感强');
+  if(dim.t>=23) H.push('教学目标对齐度高，内容覆盖到位');
+  if(dim.a>=13) H.push('年级适配性良好，语言难度匹配目标年级');
+  if(dim.l>=9) H.push('学科语言表达规范，数学符号使用准确');
+  if(dim.s>=13) H.push('页面完整性优秀，音频脚本全覆盖');
+  if(H.length===0) H.push('内容结构基本完整，整体框架搭建合理');
+  return H.slice(0,3);
+}
+
+function genRecs(dim){
+  const R=[];
+  if(dim.k<22) R.push('补充关键推导步骤的中间说明，避免跳步');
+  if(dim.t<21) R.push('在 Prompt 中要求每 2-3 页设置一个互动节点');
+  if(dim.t<18) R.push('错误反馈中增加 ≥1 条解析引导文字');
+  if(dim.a<10) R.push('完善 lessonConfig 元数据（textbook、textbookVersion、unit）');
+  if(dim.l<7) R.push('统一公式渲染格式，使用 MathJax/KaTeX 渲染数学表达式');
+  if(dim.s<10) R.push('检查并补全所有页面 audioScripts 数组，确保非空字符串');
+  if(dim.s<8) R.push('排查并填充所有空白内容区域（.card-body 为空）');
+  if(R.length===0) R.push('整体质量良好，可关注互动丰富度进一步提升');
+  return R.slice(0,3);
+}
+
+function genTimestamp(idx){
+  const daysAgo=Math.round((89-idx)/89*13);
+  const d=new Date('2026-05-19T00:00:00');
+  d.setDate(d.getDate()-daysAgo);
+  const mo=String(d.getMonth()+1).padStart(2,'0');
+  const dy=String(d.getDate()).padStart(2,'0');
+  const hr=String(8+(idx%10)).padStart(2,'0');
+  const mn=String((idx*7)%60).padStart(2,'0');
+  return {str:`${mo}-${dy} ${hr}:${mn}`,daysAgo};
+}
+
+const ALL_ITEMS=RAW.map((r,idx)=>{
+  const[student,qnum,titleShort]=r;
+  const dim=genScores(student,qnum);
+  const verdict=dim.total>=85?'approved':'needs_revision';
+  const ts=genTimestamp(idx);
+  return{
+    id:`eva_${String(idx+1).padStart(3,'0')}`,
+    student,qnum,titleShort,
+    title:`${student}-${qnum} · ${titleShort}`,
+    filePath:`file:///Users/tal/Desktop/AI微课归档/${student}_副本/${student}-${qnum}.html`,
+    subject:'数学',grade:'高中',
+    dim,total:dim.total,verdict,
+    evaluatedAt:ts.str,daysAgo:ts.daysAgo,
+    issues:genIssues(dim),highlights:genHighlights(dim),recs:genRecs(dim),
+    dimDeductions:getDimDeductions(dim),
+  };
+});
+
+// ─── STATE ──────────────────────────────────────────────────────────────────
+let currentPage=1;
+const PAGE_SIZE=15;
+let filteredItems=[...ALL_ITEMS];
+let modalFilePath='';
+let dashboardPeriod='week';
+let chartInstances={};
+
+function getItemsByPeriod(period){
+  if(period==='day') return ALL_ITEMS.filter(i=>i.daysAgo===0);
+  if(period==='week') return ALL_ITEMS.filter(i=>i.daysAgo<=6);
+  return ALL_ITEMS;
+}
+
+// ─── TAB ────────────────────────────────────────────────────────────────────
+function switchTab(tab){
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('tab-'+tab).classList.add('active');
+  document.getElementById('page-'+tab).classList.add('active');
+  if(tab==='dashboard'){setTimeout(()=>{renderKPIs();renderCharts();},50);}
+  if(tab==='suggestions') renderSuggestions();
+}
+
+// ─── CONTENT LIST ───────────────────────────────────────────────────────────
+function populateFilters(){
+  const students=[...new Set(ALL_ITEMS.map(i=>i.student))];
+  const qs=[...new Set(ALL_ITEMS.map(i=>i.qnum))].sort((a,b)=>parseInt(a.replace('Q',''))-parseInt(b.replace('Q','')));
+  const sel=document.getElementById('f-student');
+  students.forEach(s=>{const o=document.createElement('option');o.value=o.textContent=s;sel.appendChild(o);});
+  const qsel=document.getElementById('f-qnum');
+  qs.forEach(q=>{const o=document.createElement('option');o.value=o.textContent=q;qsel.appendChild(o);});
+}
+
+function applyFilter(){
+  const verdict=document.getElementById('f-verdict').value;
+  const student=document.getElementById('f-student').value;
+  const qnum=document.getElementById('f-qnum').value;
+  const dim=document.getElementById('f-dim').value;
+  const search=document.getElementById('f-search').value.toLowerCase();
+  filteredItems=ALL_ITEMS.filter(i=>{
+    if(verdict&&i.verdict!==verdict) return false;
+    if(student&&i.student!==student) return false;
+    if(qnum&&i.qnum!==qnum) return false;
+    if(search&&!i.title.toLowerCase().includes(search)&&!i.titleShort.toLowerCase().includes(search)) return false;
+    if(dim){
+      const m={knowledge:i.dim.k/30,teaching:i.dim.t/30,adaptability:i.dim.a/15,language:i.dim.l/10,stability:i.dim.s/15};
+      if(m[dim]>=0.7) return false;
+    }
+    return true;
+  });
+  currentPage=1;
+  renderList();
+}
+
+function resetFilter(){
+  ['f-verdict','f-student','f-qnum','f-dim'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('f-search').value='';
+  applyFilter();
+}
+
+function renderList(){
+  const total=filteredItems.length;
+  const approved=filteredItems.filter(i=>i.verdict==='approved').length;
+  document.getElementById('stats-bar').innerHTML=`共 <b>${total}</b> 条记录 &nbsp;·&nbsp; <b style="color:#16A34A">${approved}</b> 条达标 &nbsp;·&nbsp; <b style="color:#DC2626">${total-approved}</b> 条不达标`;
+  const start=(currentPage-1)*PAGE_SIZE;
+  const page=filteredItems.slice(start,start+PAGE_SIZE);
+  const tbody=document.getElementById('list-tbody');
+  if(page.length===0){
+    tbody.innerHTML=`<tr><td colspan="9"><div class="empty-state"><div class="icon">🔍</div><p>没有匹配的内容，请调整筛选条件</p></div></td></tr>`;
+  } else {
+    tbody.innerHTML=page.map((item,i)=>{
+      const gi=start+i+1;
+      const vClass=item.verdict==='approved'?'verdict-pass':'verdict-fail';
+      const vLabel=item.verdict==='approved'?'达标':'不达标';
+      const sClass=item.total>=85?'score-a':item.total>=65?'score-b':'score-c';
+      return`<tr>
+        <td style="color:#94A3B8;font-size:12px">${gi}</td>
+        <td class="col-title" style="max-width:260px">
+          <div class="title-main">${item.titleShort}</div>
+          <div class="title-sub">${item.student}-${item.qnum} · ${item.subject} · ${item.grade}</div>
+        </td>
+        <td><b>${item.student}</b></td>
+        <td style="color:#7C3AED;font-weight:600">${item.qnum}</td>
+        <td><span class="score-badge ${sClass}">${item.total}</span></td>
+        <td><span class="verdict ${vClass}"><span class="verdict-dot"></span>${vLabel}</span></td>
+        <td style="text-align:center">${dimBars(item.dim)}</td>
+        <td style="color:#64748B;font-size:12px">${item.evaluatedAt}</td>
+        <td><div class="action-group">
+          <button class="act-btn" onclick="openDetail('${item.id}')">详情</button>
+          <button class="act-btn preview" onclick="window.open('${item.filePath}','_blank')">原文 ↗</button>
+        </div></td>
+      </tr>`;
+    }).join('');
+  }
+  renderPagination(total);
+}
+
+function dimBars(dim){
+  const bars=[{v:dim.k,m:30,c:'#3B82F6'},{v:dim.t,m:30,c:'#8B5CF6'},{v:dim.a,m:15,c:'#06B6D4'},{v:dim.l,m:10,c:'#F59E0B'},{v:dim.s,m:15,c:'#10B981'}];
+  const names=['知识准确性','教学有效性','内容适配性','语言规范性','生产稳定性'];
+  return`<div class="dim-bars">${bars.map((b,i)=>`<div class="dim-bar" style="background:${b.c};height:${4+Math.round(b.v/b.m*16)}px" title="${names[i]}: ${b.v}/${b.m}"></div>`).join('')}</div>`;
+}
+
+function renderPagination(total){
+  const pages=Math.ceil(total/PAGE_SIZE);
+  const pg=document.getElementById('pagination');
+  if(pages<=1){pg.innerHTML='';return;}
+  let html=`<span class="pg-info">${currentPage}/${pages} 页</span>`;
+  html+=`<button class="pg-btn" onclick="goPage(${currentPage-1})" ${currentPage===1?'disabled':''}>‹</button>`;
+  for(let i=1;i<=pages;i++){
+    if(i===1||i===pages||Math.abs(i-currentPage)<=1) html+=`<button class="pg-btn ${i===currentPage?'active':''}" onclick="goPage(${i})">${i}</button>`;
+    else if(Math.abs(i-currentPage)===2) html+=`<span class="pg-info">…</span>`;
+  }
+  html+=`<button class="pg-btn" onclick="goPage(${currentPage+1})" ${currentPage===pages?'disabled':''}>›</button>`;
+  pg.innerHTML=html;
+}
+
+function goPage(p){const pages=Math.ceil(filteredItems.length/PAGE_SIZE);if(p<1||p>pages)return;currentPage=p;renderList();}
+
+// ─── MODAL ──────────────────────────────────────────────────────────────────
+function openDetail(id){
+  const item=ALL_ITEMS.find(i=>i.id===id);
+  if(!item) return;
+  modalFilePath=item.filePath;
+
+  document.getElementById('modal-title').textContent=item.title;
+  document.getElementById('modal-meta').textContent=`学科: ${item.subject} · 年级: ${item.grade} · 评估时间: ${item.evaluatedAt} · 评估框架: v2.0`;
+
+  const vClass=item.verdict==='approved'?'verdict-pass':'verdict-fail';
+  document.getElementById('modal-verdict-badge').innerHTML=`<span class="verdict ${vClass}"><span class="verdict-dot"></span>${item.verdict==='approved'?'达标':'不达标'}</span>`;
+
+  // Score
+  const sc=item.total>=85?'#16A34A':item.total>=70?'#D97706':'#DC2626';
+  const rating=item.total>=90?'优秀':item.total>=75?'良好':item.total>=60?'待改善':'低质';
+  document.getElementById('modal-score-block').innerHTML=`
+    <div style="flex:1">
+      <div style="font-size:11px;color:#94A3B8;margin-bottom:4px">综合评分</div>
+      <div style="font-size:36px;font-weight:800;color:${sc};line-height:1">${item.total}<span style="font-size:16px;font-weight:400;color:#94A3B8"> / 100</span></div>
+      <div style="font-size:12px;color:#64748B;margin-top:4px">${rating}</div>
+    </div>
+    <div style="text-align:right">
+      <div style="font-size:11px;color:#94A3B8;margin-bottom:6px">合规安全性</div>
+      <span class="compliance-ok">✓ 通过（硬门槛）</span>
+    </div>`;
+
+  // Dimension breakdown with deductions
+  const dimDefs=[
+    {key:'k',label:'知识准确性',v:item.dim.k,m:30,c:'#3B82F6',deductions:item.dimDeductions.k},
+    {key:'t',label:'教学有效性',v:item.dim.t,m:30,c:'#8B5CF6',deductions:item.dimDeductions.t},
+    {key:'a',label:'内容适配性',v:item.dim.a,m:15,c:'#06B6D4',deductions:item.dimDeductions.a},
+    {key:'l',label:'语言规范性',v:item.dim.l,m:10,c:'#F59E0B',deductions:item.dimDeductions.l},
+    {key:'s',label:'生产稳定性',v:item.dim.s,m:15,c:'#10B981',deductions:item.dimDeductions.s},
+  ];
+  const pct=v=>Math.round(v.v/v.m*100);
+  const colFor=d=>{const p=pct(d);return p>=80?d.c:p>=65?'#F59E0B':'#EF4444';};
+  document.getElementById('modal-dims').innerHTML=dimDefs.map(d=>{
+    const p=pct(d),col=colFor(d),loss=d.m-d.v;
+    const isGood=loss===0;
+    const rowClass=isGood?'good':loss>=5?'has-issue':'';
+    const deductItems=d.deductions.map(dd=>
+      dd.ok
+        ?`<li class="ok">${dd.msg}</li>`
+        :`<li>${dd.msg}<span class="deduct-pts-badge">-${dd.pts}分</span></li>`
+    ).join('');
+    return`<div class="dim-row ${rowClass}">
+      <div class="dim-row-header">
+        <span class="dim-name">${d.label}</span>
+        <span style="font-size:13px;font-weight:700;color:${col}">${d.v}<span style="color:#94A3B8;font-weight:400">/${d.m}</span>${loss>0?`<span class="deduct-pts-badge" style="margin-left:6px">-${loss}</span>`:''}</span>
+      </div>
+      <div class="dim-bar-bg"><div class="dim-bar-fill" style="width:${p}%;background:${col}"></div></div>
+      <ul class="dim-deductions">${deductItems}</ul>
+    </div>`;
+  }).join('');
+
+  // Right panel
+  document.getElementById('modal-issues').innerHTML=item.issues.length
+    ?item.issues.map(([dim,msg])=>`<li><span style="background:#FEE2E2;color:#991B1B;padding:1px 6px;border-radius:3px;font-size:11px;margin-right:4px;flex-shrink:0">${dim}</span>${msg}</li>`).join('')
+    :'<li style="background:#F0FDF4;border-color:#BBF7D0;color:#166534">暂无关键问题，内容质量良好 ✓</li>';
+  document.getElementById('modal-highlights').innerHTML=item.highlights.map(h=>`<li>${h}</li>`).join('');
+  document.getElementById('modal-recs').innerHTML=item.recs.map(r=>`<li>${r}</li>`).join('');
+
+  document.getElementById('preview-body').classList.remove('open');
+  document.getElementById('preview-arrow').textContent='▼';
+  document.getElementById('preview-iframe').src='';
+  document.getElementById('modal').classList.add('open');
+}
+
+function closeModal(){document.getElementById('modal').classList.remove('open');document.getElementById('preview-iframe').src='';}
+function handleModalClick(e){if(e.target===document.getElementById('modal'))closeModal();}
+function openOriginal(){if(modalFilePath)window.open(modalFilePath,'_blank');}
+function togglePreview(){
+  const body=document.getElementById('preview-body');
+  const isOpen=body.classList.contains('open');
+  body.classList.toggle('open');
+  document.getElementById('preview-arrow').textContent=isOpen?'▼':'▲';
+  if(!isOpen&&modalFilePath) document.getElementById('preview-iframe').src=modalFilePath;
+}
+
+// ─── DASHBOARD ──────────────────────────────────────────────────────────────
+function setPeriod(p){
+  dashboardPeriod=p;
+  ['day','week','month'].forEach(x=>document.getElementById('period-'+x).classList.toggle('active',x===p));
+  renderKPIs();
+  redrawCharts();
+}
+
+function renderKPIs(){
+  const items=getItemsByPeriod(dashboardPeriod);
+  const total=items.length;
+  if(total===0){
+    document.getElementById('kpi-grid').innerHTML=`<div style="grid-column:1/-1;text-align:center;padding:20px;color:#94A3B8">当前时段暂无评估数据</div>`;
+    return;
+  }
+  const approved=items.filter(i=>i.verdict==='approved').length;
+  const passRate=(approved/total*100).toFixed(1);
+  const avgScore=(items.reduce((a,i)=>a+i.total,0)/total).toFixed(1);
+  const allPass=items.filter(i=>i.verdict==='approved').length;
+  const allTotal=ALL_ITEMS.length;
+  const allPassRate=(ALL_ITEMS.filter(i=>i.verdict==='approved').length/allTotal*100).toFixed(1);
+  const kpis=[
+    {label:'📄 总评估量',value:total+'条',change:dashboardPeriod==='month'?`全量 ${allTotal} 条`:`全周期 ${allTotal} 条`,up:null},
+    {label:'✅ 达标率',value:passRate+'%',change:dashboardPeriod==='week'?'全量基准 '+allPassRate+'%':'-',up:parseFloat(passRate)>=parseFloat(allPassRate)},
+    {label:'📈 平均总分',value:avgScore+'分',change:'满分 100 分',up:null},
+    {label:'🛡 安全拦截量',value:'0条',change:'合规安全性全部通过',up:null},
+  ];
+  document.getElementById('kpi-grid').innerHTML=kpis.map(k=>`
+    <div class="kpi-card">
+      <div class="kpi-label">${k.label}</div>
+      <div class="kpi-value">${k.value}</div>
+      <div class="kpi-change ${k.up===null?'change-neutral':k.up?'change-up':'change-down'}">${k.change}</div>
+    </div>`).join('');
+}
+
+function renderCharts(){
+  // Trend (always 14-day, fixed)
+  const trendDates=[],trendRates=[52,55,51,58,62,59,63,65,67,63,68,70,69,72],trendCounts=[5,6,7,6,7,6,7,6,5,7,6,7,7,7];
+  for(let i=13;i>=0;i--){const d=new Date('2026-05-19');d.setDate(d.getDate()-i);trendDates.push(`${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`);}
+  const c1=echarts.init(document.getElementById('chart-trend'));
+  chartInstances.trend=c1;
+  c1.setOption({
+    tooltip:{trigger:'axis',formatter:p=>`${p[0].axisValue}<br/>达标率: <b>${p[0].data}%</b><br/>评估量: ${trendCounts[p[0].dataIndex]}条`},
+    grid:{left:44,right:20,top:20,bottom:44},
+    xAxis:{type:'category',data:trendDates,axisLabel:{fontSize:11,color:'#94A3B8',rotate:30}},
+    yAxis:{type:'value',min:40,max:85,axisLabel:{formatter:'{value}%',fontSize:11,color:'#94A3B8'},splitLine:{lineStyle:{color:'#F1F5F9'}}},
+    series:[{type:'line',data:trendRates,smooth:true,symbol:'circle',symbolSize:5,
+      lineStyle:{color:'#3B82F6',width:2.5},itemStyle:{color:'#3B82F6'},
+      areaStyle:{color:{type:'linear',x:0,y:0,x2:0,y2:1,colorStops:[{offset:0,color:'rgba(59,130,246,.18)'},{offset:1,color:'rgba(59,130,246,0)'}]}}}]
+  });
+  drawDimChart();
+  drawDistChart();
+  window.addEventListener('resize',()=>Object.values(chartInstances).forEach(c=>c.resize()));
+}
+
+function drawDimChart(){
+  const items=getItemsByPeriod(dashboardPeriod);
+  const n=items.length||1;
+  const dimDefs=[
+    {label:'合规安全性（硬门槛）',pct:100,color:'#059669',isGate:true},
+    {label:'知识准确性（满分30）',pct:+(items.reduce((a,i)=>a+i.dim.k,0)/n/30*100).toFixed(1),color:'#3B82F6'},
+    {label:'教学有效性（满分30）',pct:+(items.reduce((a,i)=>a+i.dim.t,0)/n/30*100).toFixed(1),color:'#8B5CF6'},
+    {label:'内容适配性（满分15）',pct:+(items.reduce((a,i)=>a+i.dim.a,0)/n/15*100).toFixed(1),color:'#06B6D4'},
+    {label:'语言规范性（满分10）',pct:+(items.reduce((a,i)=>a+i.dim.l,0)/n/10*100).toFixed(1),color:'#F59E0B'},
+    {label:'生产稳定性（满分15）',pct:+(items.reduce((a,i)=>a+i.dim.s,0)/n/15*100).toFixed(1),color:'#10B981'},
+  ];
+  if(chartInstances.dims) chartInstances.dims.dispose();
+  const c2=echarts.init(document.getElementById('chart-dims'));
+  chartInstances.dims=c2;
+  c2.setOption({
+    tooltip:{trigger:'axis',formatter:p=>{const d=dimDefs[dimDefs.length-1-p[0].dataIndex];return d.isGate?`${d.label}<br/><b>全部通过 ✓</b>`:`${d.label}<br/>得分率: <b>${p[0].data}%</b>`;}},
+    grid:{left:10,right:56,top:10,bottom:10,containLabel:true},
+    xAxis:{type:'value',max:100,axisLabel:{formatter:'{value}%',fontSize:11,color:'#94A3B8'},splitLine:{lineStyle:{color:'#F1F5F9'}}},
+    yAxis:{type:'category',data:[...dimDefs].reverse().map(d=>d.label),axisLabel:{fontSize:12.5,color:'#334155',width:160,overflow:'truncate'}},
+    series:[{type:'bar',data:[...dimDefs].reverse().map(d=>d.pct),barWidth:18,
+      itemStyle:{color:p=>([...dimDefs].reverse()[p.dataIndex].color),borderRadius:[0,5,5,0]},
+      label:{show:true,position:'right',formatter:p=>{const d=[...dimDefs].reverse()[p.dataIndex];return d.isGate?'全部通过':p.data+'%';},fontSize:12,color:'#475569'}}]
+  });
+}
+
+function drawDistChart(){
+  const items=getItemsByPeriod(dashboardPeriod);
+  const bands=[{name:'优秀 ≥85',min:85,max:100,c:'#22C55E'},{name:'良好 75-84',min:75,max:84,c:'#3B82F6'},{name:'待改善 60-74',min:60,max:74,c:'#F59E0B'},{name:'低质 <60',min:0,max:59,c:'#EF4444'}];
+  const data=bands.map(b=>({name:b.name,value:items.filter(i=>i.total>=b.min&&i.total<=b.max).length,itemStyle:{color:b.c}}));
+  if(chartInstances.dist) chartInstances.dist.dispose();
+  const c4=echarts.init(document.getElementById('chart-dist'));
+  chartInstances.dist=c4;
+  c4.setOption({
+    tooltip:{trigger:'item',formatter:'{b}: {c}条 ({d}%)'},
+    legend:{right:40,top:'middle',orient:'vertical',fontSize:12,textStyle:{color:'#475569'}},
+    series:[{type:'pie',radius:['42%','72%'],center:['36%','50%'],data,
+      label:{formatter:'{c}条',fontSize:12},
+      emphasis:{itemStyle:{shadowBlur:6,shadowColor:'rgba(0,0,0,.15)'}}}]
+  });
+}
+
+function redrawCharts(){
+  drawDimChart();
+  drawDistChart();
+  renderKPIs();
+}
+
+// ─── SUGGESTIONS ────────────────────────────────────────────────────────────
+const SUGGESTIONS=[
+  {priority:'high',title:'音频脚本生产缺失率偏高，需优先修复',
+   dim:'生产稳定性 → 音频脚本完整性',
+   desc:`近 14 天中，<b>${ALL_ITEMS.filter(i=>i.dim.s<10).length}</b> 份内容（占比 ${(ALL_ITEMS.filter(i=>i.dim.s<10).length/ALL_ITEMS.length*100).toFixed(0)}%）的生产稳定性得分低于阈值，其中音频脚本缺失是最主要失分原因。问题集中在 Q17-Q19 等复杂题型内容中。`,
+   data:`影响内容: <b>${ALL_ITEMS.filter(i=>i.dim.s<10).length}</b> 条 &nbsp;·&nbsp; 稳定性均分: <b>${(ALL_ITEMS.reduce((a,i)=>a+i.dim.s,0)/ALL_ITEMS.length).toFixed(1)} / 15</b> &nbsp;·&nbsp; 最低分: 龙八（均 ${(ALL_ITEMS.filter(i=>i.student==='龙八').reduce((a,i)=>a+i.dim.s,0)/ALL_ITEMS.filter(i=>i.student==='龙八').length).toFixed(1)}分）`,
+   action:'在 AI 微课 Agent 生成流程中增加后置校验步骤：遍历所有页面的 audioScripts 字段，确保每页均有非空音频脚本。若检测到空数组，触发补充生成，不直接输出。',
+   filter:'stability'},
+  {priority:'mid',title:'互动反馈机制设计薄弱，影响教学有效性',
+   dim:'教学有效性 → 练习设计有效性',
+   desc:`教学有效性维度当前均分为 <b>${(ALL_ITEMS.reduce((a,i)=>a+i.dim.t,0)/ALL_ITEMS.length).toFixed(1)}/30</b>，练习反馈子项得分偏低。主要问题：答错后学生只看到「回答错误」，无解析说明，无法从错误中学习。Q18/Q19 高难度题型尤为明显。`,
+   data:`教学有效性均分: <b>${(ALL_ITEMS.reduce((a,i)=>a+i.dim.t,0)/ALL_ITEMS.length).toFixed(1)} / 30</b> &nbsp;·&nbsp; 低于阈值（21分）: ${ALL_ITEMS.filter(i=>i.dim.t<21).length} 条 &nbsp;·&nbsp; Q18/Q19 均分: ${(ALL_ITEMS.filter(i=>i.qnum==='Q18'||i.qnum==='Q19').reduce((a,i)=>a+i.dim.t,0)/ALL_ITEMS.filter(i=>i.qnum==='Q18'||i.qnum==='Q19').length).toFixed(1)} 分`,
+   action:'在 Prompt 练习设计指令中明确要求：每道题的错误反馈必须包含 ≥1 条引导性解析文字，说明错在哪里、正确思路是什么，禁止使用纯「回答错误」空反馈。',
+   filter:'teaching'},
+  {priority:'mid',title:'内容元数据字段缺失，影响课标对齐评估',
+   dim:'内容适配性 → 教学元数据完整性',
+   desc:`<b>${ALL_ITEMS.filter(i=>i.dim.a<10).length}</b> 份内容的 lessonConfig 中 textbook 或 textbookVersion 字段缺失，导致系统无法核验课标对齐度，内容适配性维度被迫降分。`,
+   data:`适配性均分: <b>${(ALL_ITEMS.reduce((a,i)=>a+i.dim.a,0)/ALL_ITEMS.length).toFixed(1)} / 15</b> &nbsp;·&nbsp; 元数据不完整: ${ALL_ITEMS.filter(i=>i.dim.a<10).length} 条 &nbsp;·&nbsp; 主要缺失字段: textbook、textbookVersion、unit`,
+   action:'在 AI 微课 Agent 输出模板中，将 grade、subject、textbook、textbookVersion、unit 设为必填项，生成后自动校验字段完整性，不完整时拒绝输出并要求补全。',
+   filter:'adaptability'},
+  {priority:'low',title:'复杂题型（Q18/Q19）知识准确性仍有提升空间',
+   dim:'知识准确性 → 核心知识点与概念准确性',
+   desc:`Q18（椭圆综合）和 Q19（导数·函数不等式）的知识准确性均分低于简单题型约 3 分，主要表现为解题步骤有跳跃、关键推导说明不完整。`,
+   data:`Q18/Q19 知识准确性均分: <b>${(ALL_ITEMS.filter(i=>i.qnum==='Q18'||i.qnum==='Q19').reduce((a,i)=>a+i.dim.k,0)/ALL_ITEMS.filter(i=>i.qnum==='Q18'||i.qnum==='Q19').length).toFixed(1)} / 30</b> &nbsp;·&nbsp; 全量均分: ${(ALL_ITEMS.reduce((a,i)=>a+i.dim.k,0)/ALL_ITEMS.length).toFixed(1)} 分`,
+   action:'针对椭圆综合和导数不等式类题型，在 Prompt 中增加约束：解题过程必须包含中间推导步骤，关键定理/公式应用处须标注依据，不可从条件直跳结论。',
+   filter:'knowledge'},
+];
+
+function renderSuggestions(){
+  const priBadge={high:'<span class="priority-badge pri-high">🔴 高优先级</span>',mid:'<span class="priority-badge pri-mid">🟡 中优先级</span>',low:'<span class="priority-badge pri-low">🔵 低优先级</span>'};
+  document.getElementById('sug-cards').innerHTML=SUGGESTIONS.map((sg,idx)=>`
+    <div class="suggestion-card">
+      <div class="sug-header">${priBadge[sg.priority]}<div style="flex:1"><div class="sug-title">建议 #${idx+1} &nbsp;${sg.title}</div><span class="sug-dim">${sg.dim}</span></div></div>
+      <div class="sug-desc">${sg.desc}</div>
+      <div class="sug-data">📊 数据佐证：${sg.data}</div>
+      <div class="sug-action">💡 优化方向：${sg.action}</div>
+      <div class="sug-footer">
+        <button class="sug-link" onclick="goToFilteredList('${sg.filter}')">查看相关内容 ${ALL_ITEMS.filter(i=>({knowledge:i.dim.k<22,teaching:i.dim.t<21,adaptability:i.dim.a<10,language:i.dim.l<7,stability:i.dim.s<10})[sg.filter]).length}条 →</button>
+        <button class="adopt-btn" onclick="this.textContent='✓ 已采纳';this.style.color='#16A34A'">标记已采纳</button>
+        <button class="ignore-btn" onclick="this.closest('.suggestion-card').style.opacity='.35'">忽略</button>
+      </div>
+    </div>`).join('');
+}
+
+function goToFilteredList(dim){document.getElementById('f-dim').value=dim;applyFilter();switchTab('list');}
+
+// ─── INIT ────────────────────────────────────────────────────────────────────
+function init(){populateFilters();applyFilter();}
+init();
+</script>
+</body>
+</html>
